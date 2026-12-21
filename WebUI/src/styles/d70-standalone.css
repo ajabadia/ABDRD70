@@ -1,0 +1,12 @@
+.d70-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; background: var(--color-bg-base); color: var(--color-text-main); }
+.d70-nav-hud { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.d70-clickable-pill { cursor: pointer; }
+.d70-hud-vu { display: flex; align-items: center; }
+.d70-route-group { display: inline-flex; border: 1px solid var(--color-border); border-radius: 4px; overflow: hidden; }
+.d70-route-btn { padding: 2px 6px; font-size: 10px; font-weight: 700; border: 0; background: var(--color-panel-surface); color: var(--color-text-muted); cursor: pointer; }
+.d70-route-btn[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+.d70-top-lcd { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--color-panel-bg); border-bottom: 1px solid var(--color-panel-border); flex-wrap: wrap; }
+.d70-lcd-screen { flex: 1 1 220px; min-width: 180px; padding: 5px 10px; background: var(--color-lcd-bg); color: var(--color-lcd-text); border: 1px solid var(--color-lcd-border); border-radius: 4px; font-family: var(--font-mono, monospace); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.d70-lcd-ops { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.d70-body .abd-engine-shell { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.d70-body .abd-engine-content { flex: 1 1 auto; overflow-y: auto; }
