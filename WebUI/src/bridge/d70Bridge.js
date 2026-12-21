@@ -48,7 +48,7 @@ export function createD70Bridge() {
   if (wasm) {
     wasm.onMessage?.((msg) => {
       if (msg?.type === 'WASM_READY') {
-        audioListeners.forEach((fn) => fn('ready', 'WASM 48kHz'));
+        audioListeners.forEach((fn) => fn('ready', '48 kHz'));
         wasm.post({ type: 'GET_STATE_JSON' });
         if (typeof fetch === 'function') {
           void fetch('./banks/Roland_D70_V110.abdbank')
@@ -72,7 +72,7 @@ export function createD70Bridge() {
     getDescriptor: () => ({ typeId: 'd70_synth', displayName: 'ABDRD70 (Roland D-70 Super LA)', supportsDrumMode: true, supportsBankArchives: true }),
     initAudio: async () => {
       if (isNative) { audioListeners.forEach((fn) => fn('ready', 'Native')); return true; }
-      if (wasm && !wasm.isReady) { await wasm.initAudio(); audioListeners.forEach((fn) => fn('ready', 'WASM 48kHz')); }
+      if (wasm && !wasm.isReady) { await wasm.initAudio(); audioListeners.forEach((fn) => fn('ready', '48 kHz')); }
       return true;
     },
     getState: () => ({ ...state, presetIndex, presetName }),
