@@ -1,6 +1,6 @@
 import '@abdsynths/shared/components/BankManager/unifiedBank.css';
 import {
-  UnifiedBankModal, createWorkspacePropertiesSaver, ensureWorkspaceGate,
+  UnifiedBankModal, createWorkspacePropertiesSaver, decodeAbdbankForRegistry, ensureWorkspaceGate,
 } from '@abdsynths/shared/components/BankManager/index.js';
 import { createWorkspaceStorageDriver } from '@abdsynths/shared/utils/BanksStorage/index.js';
 import { encodeCoverToWebpDataUrl, scanWorkspace, storeCoverDataUrl } from '@abdsynths/bank-manager-workspace';
@@ -14,9 +14,8 @@ export const D70_CATALOG = [
 ];
 
 const d70Registry = {
-  async decodeFile(_bytes, hints) {
-    const rel = String(hints?.relPath || '');
-    return { modelId: hints?.folderModelId || 'abdrd70', confidence: 'high', bankName: rel.split('/').pop() || 'D-70 Bank', author: 'Roland / ABDSynths', presetCount: 128, formatId: 'abd_structured_rompler' };
+  async decodeFile(bytes, hints) {
+    return decodeAbdbankForRegistry(bytes, hints, 'abdrd70', 'D-70');
   },
 };
 
@@ -24,9 +23,9 @@ export function openD70UnifiedBankModal({ bridge, locale = 'es', onClose } = {})
   const storageDriver = createWorkspaceStorageDriver({});
   let modal = null, workspaceRoot = '', mountedBankRel = '';
   const buildBuiltIns = () => [{
-    relPath: 'builtin:d70_factory', id: 'd70-factory', name: 'Roland D-70 Super LA Factory (128 Patches)',
-    bankName: 'Roland D-70 Super LA Factory (128 Patches)', brand: 'Roland / ABDSynths', modelId: 'abdrd70', modelName: 'ABDRD70',
-    kind: 'Banks', origin: 'factory', author: 'Roland D-70', presetCount: 128, coverUrl: './assets/models/roland-d70.webp',
+    relPath: 'builtin:d70_factory', id: 'd70-factory', name: 'Roland D-70 Super LA Factory (32 Curated Patches)',
+    bankName: 'Roland D-70 Super LA Factory (32 Curated Patches)', brand: 'Roland / ABDSynths', modelId: 'abdrd70', modelName: 'ABDRD70',
+    kind: 'Banks', origin: 'factory', author: 'Roland D-70', presetCount: (bridge?.getFactoryPresetMeta?.() || []).length || 32, coverDataUrl: './assets/models/roland-d70.webp',
     presets: (bridge?.getFactoryPresetMeta?.() || []).map((p, idx) => ({ index: idx, programIndex: p.index ?? idx, name: p.name || `Patch ${idx + 1}`, category: 'D-70' })),
   }];
 
@@ -48,7 +47,7 @@ export function openD70UnifiedBankModal({ bridge, locale = 'es', onClose } = {})
     scopeModels: D70_SCOPE_MODELS, modelCatalog: D70_CATALOG, builtInBanks: buildBuiltIns(), banks: [],
     onRefresh: async () => refreshWorkspace(),
     ...createWorkspacePropertiesSaver({ storageDriver, defaultModelId: 'abdrd70', encodeCover: encodeCoverToWebpDataUrl, storeCoverDataUrl, onSaved: refreshWorkspace }),
-    getBankPresets: async (bank) => (Array.isArray(bank?.presets) && bank.presets.length ? bank.presets : buildBuiltIns()[0].presets),
+    getBankPresets: async (bank) => (Array.isArray(bank?.presets) && bank.presets.length ? bank.presets : (bank?.isBuiltIn ? buildBuiltIns()[0].presets : [])),
     onLoadSlot: async (slot, slotIdx, bank) => {
       if (!slot) return false;
       const rel = String(bank?.relPath || '');
