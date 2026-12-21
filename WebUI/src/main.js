@@ -88,7 +88,7 @@ export async function mountStandaloneD70(rootEl, options = {}) {
     else if (action === 'diagnosticProbe') toolsModals.openDiagnosticProbe();
     else if (action === 'openScope') toolsModals.openScope();
     else if (action === 'audioMidiSettings') void toolsModals.openSettings();
-    else if (action === 'scanHardware') hud.el.querySelector('[data-el="hw-scan"]')?.click();
+    else if (action === 'scanHardware' || action === 'sendBulkDump' || action === 'fetchBulkDump') hud.el.querySelector('[data-el="hw-scan"]')?.click();
     else if (action === 'togglePolarity') applyTheme(activeFamily, polarity === 'dark' ? 'light' : 'dark');
     else if (action === 'setThemeFamily' && value) applyTheme(value, polarity);
     else if (action === 'switchLocale' && value) setLocaleAll(value);
