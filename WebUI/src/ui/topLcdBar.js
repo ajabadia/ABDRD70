@@ -75,13 +75,11 @@ export function mountTopLcdBar(hostEl, bridge, callbacks = {}) {
   const btnPrev = mkBtn('<', t('lcd.prev'), () => stepPreset(-1));
   const btnNext = mkBtn('>', t('lcd.next'), () => stepPreset(1));
   const btnInit = mkBtn(t('lcd.init'), t('navbar.initPatch'), () => callbacks.onAction?.('initPatch'));
-  const btnPartials = mkBtn(t('lcd.partials'), 'Tones P1-P4', () => callbacks.onAction?.('tabPartials'));
-  const btnMod = mkBtn(t('lcd.mod'), 'DLM & Mod', () => callbacks.onAction?.('tabMod'));
   const btnFx = mkBtn(t('lcd.fx'), 'FX Rack', () => callbacks.onAction?.('tabFx'));
   const btnBank = mkBtn(t('lcd.bank'), t('navbar.bankManager'), () => callbacks.onAction?.('openUnifiedBankManager'));
   const btnPanic = mkBtn(t('lcd.panic'), t('navbar.panic'), () => callbacks.onAction?.('panic'));
   const btnRnd = mkBtn(t('lcd.rnd'), t('navbar.randomize'), () => callbacks.onAction?.('randomize'));
-  navGroup.append(btnPrev, btnNext, btnInit, btnPartials, btnMod, btnFx, btnBank, btnPanic, btnRnd);
+  navGroup.append(btnPrev, btnNext, btnInit, btnFx, btnBank, btnPanic, btnRnd);
 
   const unsubBus = callbacks.displayBus?.subscribe?.((st) => { busState = st; lcd.repaint?.(); }) || null;
   return {

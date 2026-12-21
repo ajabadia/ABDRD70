@@ -47,7 +47,13 @@ export function openD70UnifiedBankModal({ bridge, locale = 'es', onClose } = {})
     scopeModels: D70_SCOPE_MODELS, modelCatalog: D70_CATALOG, builtInBanks: buildBuiltIns(), banks: [],
     onRefresh: async () => refreshWorkspace(),
     ...createWorkspacePropertiesSaver({ storageDriver, defaultModelId: 'abdrd70', encodeCover: encodeCoverToWebpDataUrl, storeCoverDataUrl, onSaved: refreshWorkspace }),
-    getBankPresets: async (bank) => (Array.isArray(bank?.presets) && bank.presets.length ? bank.presets : (bank?.isBuiltIn ? buildBuiltIns()[0].presets : [])),
+    getBankPresets: async (bank) => {
+      if (Array.isArray(bank?.presets) && bank.presets.length) return bank.presets;
+      if (Array.isArray(bank?.presetNames) && bank.presetNames.length) {
+        return bank.presetNames.map((name, idx) => ({ index: idx, programIndex: idx, name: String(name || `Tone ${idx + 1}`), category: 'D-70' }));
+      }
+      return bank?.isBuiltIn ? buildBuiltIns()[0].presets : [];
+    },
     onLoadSlot: async (slot, slotIdx, bank) => {
       if (!slot) return false;
       const rel = String(bank?.relPath || '');
