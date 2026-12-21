@@ -26,7 +26,7 @@ export function openD70UnifiedBankModal({ bridge, locale = 'es', onClose } = {})
   const buildBuiltIns = () => [{
     relPath: 'builtin:d70_factory', id: 'd70-factory', name: 'Roland D-70 Super LA Factory (128 Patches)',
     bankName: 'Roland D-70 Super LA Factory (128 Patches)', brand: 'Roland / ABDSynths', modelId: 'abdrd70', modelName: 'ABDRD70',
-    kind: 'Banks', origin: 'factory', author: 'Roland D-70', presetCount: 128,
+    kind: 'Banks', origin: 'factory', author: 'Roland D-70', presetCount: 128, coverUrl: './assets/models/roland-d70.webp',
     presets: (bridge?.getFactoryPresetMeta?.() || []).map((p, idx) => ({ index: idx, programIndex: p.index ?? idx, name: p.name || `Patch ${idx + 1}`, category: 'D-70' })),
   }];
 
