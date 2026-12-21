@@ -110,7 +110,7 @@ export async function mountStandaloneD70(rootEl, options = {}) {
   shell.bodyEl.classList.add('d70-body', 'abd-theme-bg');
   topLcd = mountTopLcdBar(shell.topStripEl, bridge, { onAction: handleAction, displayBus });
   createNoticeService({ host: shell.topStripEl, t });
-  panel = createD70EnginePanel(shell.bodyEl, bridge, { engineTypeId: 'd70_synth', locale, showHeaderBar: false, displayBus });
+  panel = createD70EnginePanel(shell.bodyEl, bridge, { engineTypeId: 'd70_synth', locale, showHeaderBar: false, showPresetsTab: false, displayBus });
   compareBtn = document.createElement('button'); compareBtn.type = 'button'; compareBtn.className = 'abd-engine-btn';
   compareBtn.setAttribute('aria-pressed', 'false'); compareBtn.textContent = t('navbar.compare');
   compareBtn.addEventListener('click', () => compareCtrl.toggle(compareBtn));
