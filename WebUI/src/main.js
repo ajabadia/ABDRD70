@@ -14,7 +14,7 @@ import { openD70UnifiedBankModal } from './ui/d70BankModal.js';
 import { createD70ToolsController } from './ui/d70ToolsModals.js';
 import { createD70CompareController, createD70PatchHistory, randomizeD70Patch } from './ui/patchHistory.js';
 import '@abdsynths/midi-keyb/keyboard.css';
-import '@abdsynths/shared/styles/core';
+import '@abdsynths/shared/styles';
 import './styles/d70-standalone.css';
 
 export async function mountStandaloneD70(rootEl, options = {}) {
