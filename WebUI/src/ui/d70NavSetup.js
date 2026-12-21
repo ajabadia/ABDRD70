@@ -75,7 +75,7 @@ export function createNavRightHud(polarity, locale, cb = {}) {
   const vuMeter = new CompactStereoVu(vuHost, { showModal: true, title: 'Stereo VU' });
 
   const midiLed = createMidiActivityLed(el, { label: t('hud.midi'), holdMs: 90, ariaLabel: t('hud.midi') });
-  midiLed.el.dataset.navPriority = '2';
+  midiLed.element.dataset.navPriority = '2';
 
   const routeGroup = document.createElement('div'); routeGroup.className = 'd70-route-group'; routeGroup.dataset.navPriority = '3';
   const routeBtns = ['INT', 'EXT', 'A+B'].map((m) => {
