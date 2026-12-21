@@ -40,6 +40,7 @@ export function buildD70NavMenus({ bulkEnabled = false } = {}) {
         { label: 'FX Topology & Routing...', labelEs: 'Topología y Enrutado FX...', action: 'openFxTopology' },
         { separator: true },
         { label: 'Diagnostic Probe', labelEs: 'Sonda de Diagnóstico', action: 'diagnosticProbe' },
+        { label: 'Oscilloscope (Scope)...', labelEs: 'Osciloscopio (Scope)...', action: 'openScope' },
         { label: 'MIDI Monitor...', labelEs: 'Monitor MIDI...', action: 'openMidiMonitor', shortcut: 'Ctrl+Shift+L' },
         { separator: true },
         { label: 'Audio & MIDI Settings', labelEs: 'Ajustes Audio y MIDI', action: 'audioMidiSettings', shortcut: 'Ctrl+,' },

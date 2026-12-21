@@ -3,8 +3,8 @@ import '@abdsynths/shared/components/MidiFaceplates/styles/midi-faceplates.css';
 import '@abdsynths/shared/assets/styles/components/mpc-pad-matrix.css';
 import '@abdsynths/shared/assets/styles/components/mpc-pad-modal.css';
 import {
-  GrooveArpeggiatorModal, MidiFaceplateModal, MidiMonitorModal, PianoRollModal,
-  createGlobalSettingsModal, createStandaloneArpRunner, createStandaloneMidiFxChain,
+  GrooveArpeggiatorModal, MidiFaceplateModal, MidiMonitorModal, MiniWaveScope, PianoRollModal,
+  createGlobalSettingsModal, createModalDialog, createStandaloneArpRunner, createStandaloneMidiFxChain,
 } from '@abdsynths/shared/components';
 import { MpcPadModal } from '@abdsynths/shared/components/Pads/MpcPadModal.js';
 import { createWorkspaceStorageDriver } from '@abdsynths/shared/utils/BanksStorage/index.js';
@@ -15,7 +15,7 @@ const D70_ARP_RATES = ['1/2', '1/4', '1/8 D', '1/8', '1/8 S', '1/8 T', '1/16', '
 
 export function createD70ToolsController(bridge, hooks = {}) {
   const getLocale = hooks.getLocale || (() => 'es');
-  let arpModal = null, pr = null, padModal = null, midiModal = null, midiMon = null, probeDlg = null, settingsModal = null, timer = null;
+  let arpModal = null, pr = null, padModal = null, midiModal = null, midiMon = null, probeDlg = null, scopeDlg = null, scopeView = null, settingsModal = null, timer = null;
   const bpm = 120;
   const midiFx = createStandaloneMidiFxChain({ partCount: 1, bpm, emitNoteOn: (_p, n, v) => bridge.noteOn?.(n, v), emitNoteOff: (_p, n) => bridge.noteOff?.(n), isNativeChasePart: () => false });
   const midiModalBridge = midiFx.createModalBridge(0);
@@ -86,16 +86,28 @@ export function createD70ToolsController(bridge, hooks = {}) {
       midiMon.toggle();
     },
     openDiagnosticProbe: () => {
-      probeDlg?.remove();
-      probeDlg = document.createElement('dialog'); probeDlg.className = 'abd-modal abd-kit-surface--framed';
-      probeDlg.innerHTML = `<div class="abd-modal__head"><strong>${t('modals.probeTitle')}</strong><button type="button" class="abd-engine-btn" data-close>${t('modals.close')}</button></div><div class="abd-modal__body"><label><input type="checkbox" data-probe /> ${t('modals.probeEnable')}</label></div>`;
-      probeDlg.querySelector('[data-close]')?.addEventListener('click', () => probeDlg?.close());
-      probeDlg.querySelector('[data-probe]')?.addEventListener('change', (e) => { void bridge.rpc?.('setDiagnosticProbe', { enabled: e.target.checked ? 1 : 0, freqHz: 440, level: 0.25 }); });
-      document.body.appendChild(probeDlg); probeDlg.showModal?.();
+      if (!probeDlg) {
+        probeDlg = createModalDialog({
+          id: 'd70-probe-modal', title: t('modals.probeTitle'), size: 'sm', mode: 'modeless',
+          bodyHtml: `<label><input type="checkbox" data-probe /> ${t('modals.probeEnable')}</label>`,
+        });
+        probeDlg.bodyEl?.querySelector('[data-probe]')?.addEventListener('change', (e) => {
+          void bridge.rpc?.('setDiagnosticProbe', { enabled: e.target.checked ? 1 : 0, freqHz: 440, level: 0.25 });
+        });
+      }
+      probeDlg.open?.();
+    },
+    openScope: () => {
+      if (!scopeDlg) {
+        scopeDlg = createModalDialog({ id: 'd70-scope-modal', title: 'ABDRD70 — Scope', size: 'md', mode: 'modeless', bodyHtml: '<div data-scope-host></div>' });
+        const host = scopeDlg.bodyEl?.querySelector('[data-scope-host]');
+        if (host) scopeView = new MiniWaveScope(host, { width: 360, height: 120 });
+      }
+      scopeDlg.open?.();
     },
     openSettings,
     handleKeyboardNote: (n, down, vel) => (down ? arpEngine.noteOn(n, vel) : arpEngine.noteOff(n)),
     setLocale: (loc) => { arpModal?.setLocale?.(loc); pr?.setLocale?.(loc); padModal?.setLocale?.(loc); midiModal?.setLocale?.(loc); midiMon?.setLocale?.(loc); },
-    destroy: () => { stopPlayback(); arpEngine.destroy?.(); midiFx.destroy?.(); arpModal?.destroy?.(); pr?.destroy?.(); padModal?.destroy?.(); midiModal?.destroy?.(); midiMon?.destroy?.(); settingsModal?.destroy?.(); probeDlg?.remove(); },
+    destroy: () => { stopPlayback(); arpEngine.destroy?.(); midiFx.destroy?.(); arpModal?.destroy?.(); pr?.destroy?.(); padModal?.destroy?.(); midiModal?.destroy?.(); midiMon?.destroy?.(); settingsModal?.destroy?.(); scopeView?.destroy?.(); scopeDlg?.destroy?.(); probeDlg?.destroy?.(); },
   };
 }

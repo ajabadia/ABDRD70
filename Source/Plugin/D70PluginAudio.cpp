@@ -3,9 +3,40 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+#include <xmmintrin.h>
+#include <pmmintrin.h>
+#endif
 
 namespace abd::d70::plugin
 {
+
+namespace {
+struct ScopedDenormalsOff {
+    ScopedDenormalsOff() noexcept {
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+        prev_ = _mm_getcsr();
+        _mm_setcsr(prev_ | 0x8040u); // FTZ | DAZ
+#endif
+    }
+    ~ScopedDenormalsOff() noexcept {
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+        _mm_setcsr(prev_);
+#endif
+    }
+#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
+    unsigned int prev_ { 0u };
+#endif
+};
+
+bool validateRolandChecksum(const std::uint8_t* data, std::size_t size) noexcept {
+    if (!data || size < 10u || data[0] != 0xF0u || data[size - 1u] != 0xF7u) return false;
+    std::uint32_t sum = 0u;
+    for (std::size_t i = 5u; i + 2u < size; ++i) sum += (data[i] & 0x7Fu);
+    const std::uint8_t expected = static_cast<std::uint8_t>((128u - (sum & 0x7Fu)) & 0x7Fu);
+    return (data[size - 2u] & 0x7Fu) == expected;
+}
+} // namespace
 
 void Abdrd70PluginEngine::noteOn(int m, float v, float a) noexcept { (void)uiQueue_.push({ UiCommand::Type::NoteOn, std::clamp(m, 0, 127), std::clamp(v, 0.0f, 1.0f), a }); }
 void Abdrd70PluginEngine::noteOff(int m) noexcept { (void)uiQueue_.push({ UiCommand::Type::NoteOff, std::clamp(m, 0, 127), 0.0f, 0.0f }); }
@@ -99,39 +130,51 @@ void Abdrd70PluginEngine::handleRawMidi(const std::uint8_t* data, std::size_t si
         const int prog = data[1] & 0x7Fu;
         if (prog < getFactoryPresetCount()) pendingProgramChange_.store(prog, std::memory_order_relaxed);
     }
+    else if (data[0] == 0xF0u && size >= 11u && data[1] == 0x41u && data[3] == 0x37u && data[4] == 0x12u && validateRolandChecksum(data, size))
+    {
+        const std::uint8_t addrHi = data[5] & 0x7Fu, addrMid = data[6] & 0x7Fu, addrLo = data[7] & 0x7Fu;
+        const float norm = static_cast<float>(data[8] & 0x7Fu) / 127.0f;
+        if (addrHi == 0x00u && addrMid == 0x01u)
+        {
+            if (addrLo == 0x00u) (void)engine_.setParamByKey("level", norm * 1.5f);
+            else if (addrLo == 0x01u) (void)engine_.setParamByKey("pan", norm * 2.0f - 1.0f);
+            else if (addrLo == 0x02u) (void)engine_.setParamByKey("p1.cutoffHz", 40.0f * std::pow(450.0f, norm));
+            else if (addrLo == 0x03u) (void)engine_.setParamByKey("p1.resonance", norm * 0.95f);
+            else if (addrLo == 0x04u) { fxChorusMix_ = norm; applyFxParamsLocked(); }
+            else if (addrLo == 0x05u) { fxRevMix_ = norm; applyFxParamsLocked(); }
+        }
+    }
 }
 
 bool Abdrd70PluginEngine::renderBlock(float* outL, float* outR, int numSamples) noexcept
 {
     if (!outL || !outR || numSamples <= 0) return false;
+    ScopedDenormalsOff denormGuard;
     std::memset(outL, 0, sizeof(float) * static_cast<std::size_t>(numSamples));
     std::memset(outR, 0, sizeof(float) * static_cast<std::size_t>(numSamples));
     std::unique_lock<std::mutex> lk(engineMutex_, std::try_to_lock);
     if (!lk.owns_lock()) return false;
 
     drainUiQueueLocked();
-    applyPendingProgramChangeLocked();
     const bool active = engine_.renderBlock(outL, outR, numSamples);
     dac32k_.processStereo(outL, outR, numSamples);
-    if (fxChorusOn_ >= 0.5f && fxChorusMix_ > 0.001f)
+    const float zeros[64] {};
+    const bool chorusOn = fxChorusOn_ >= 0.5f && fxChorusMix_ > 0.001f;
+    const bool revOn = fxRevOn_ >= 0.5f && fxRevMix_ > 0.001f;
+    float tmpL[64], tmpR[64];
+    for (int off = 0; off < numSamples; off += 64)
     {
-        float cL[64], cR[64];
-        for (int off = 0; off < numSamples; off += 64)
-        {
-            const int n = std::min(64, numSamples - off);
-            chorus_.process(outL + off, outR + off, cL, cR, n);
-            for (int i = 0; i < n; ++i) { outL[off + i] += cL[i]; outR[off + i] += cR[i]; }
-        }
+        const int n = std::min(64, numSamples - off);
+        chorus_.process(chorusOn ? (outL + off) : zeros, chorusOn ? (outR + off) : zeros, tmpL, tmpR, n);
+        if (chorusOn)
+            for (int i = 0; i < n; ++i) { outL[off + i] += tmpL[i]; outR[off + i] += tmpR[i]; }
     }
-    if (fxRevOn_ >= 0.5f && fxRevMix_ > 0.001f)
+    for (int off = 0; off < numSamples; off += 64)
     {
-        float rL[64], rR[64];
-        for (int off = 0; off < numSamples; off += 64)
-        {
-            const int n = std::min(64, numSamples - off);
-            reverb_.process(outL + off, outR + off, rL, rR, n);
-            for (int i = 0; i < n; ++i) { outL[off + i] += rL[i]; outR[off + i] += rR[i]; }
-        }
+        const int n = std::min(64, numSamples - off);
+        reverb_.process(revOn ? (outL + off) : zeros, revOn ? (outR + off) : zeros, tmpL, tmpR, n);
+        if (revOn)
+            for (int i = 0; i < n; ++i) { outL[off + i] += tmpL[i]; outR[off + i] += tmpR[i]; }
     }
     if (probe_.isEnabled())
     {

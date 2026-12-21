@@ -86,6 +86,7 @@ export async function mountStandaloneD70(rootEl, options = {}) {
     else if (action === 'openMidiEffects') toolsModals.openMidiEffects();
     else if (action === 'openMidiMonitor') toolsModals.openMidiMonitor();
     else if (action === 'diagnosticProbe') toolsModals.openDiagnosticProbe();
+    else if (action === 'openScope') toolsModals.openScope();
     else if (action === 'audioMidiSettings') void toolsModals.openSettings();
     else if (action === 'scanHardware') hud.el.querySelector('[data-el="hw-scan"]')?.click();
     else if (action === 'togglePolarity') applyTheme(activeFamily, polarity === 'dark' ? 'light' : 'dark');
@@ -109,7 +110,7 @@ export async function mountStandaloneD70(rootEl, options = {}) {
   shell.bodyEl.classList.add('d70-body', 'abd-theme-bg');
   topLcd = mountTopLcdBar(shell.topStripEl, bridge, { onAction: handleAction, displayBus });
   createNoticeService({ host: shell.topStripEl, t });
-  panel = createD70EnginePanel(shell.bodyEl, bridge, { engineTypeId: 'd70_synth', locale, showHeaderBar: false });
+  panel = createD70EnginePanel(shell.bodyEl, bridge, { engineTypeId: 'd70_synth', locale, showHeaderBar: false, showTabBar: false, displayBus });
   compareBtn = document.createElement('button'); compareBtn.type = 'button'; compareBtn.className = 'abd-engine-btn';
   compareBtn.setAttribute('aria-pressed', 'false'); compareBtn.textContent = t('navbar.compare');
   compareBtn.addEventListener('click', () => compareCtrl.toggle(compareBtn));
@@ -129,13 +130,18 @@ export async function mountStandaloneD70(rootEl, options = {}) {
       if (!rafId && typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(() => { rafId = 0; if (pendingPeaks) hud.vuMeter.setLevels(pendingPeaks[0], pendingPeaks[1]); });
     }),
   ];
+  const prevSettingsFn = typeof window !== 'undefined' ? window.__ABD_BRIDGE__?.openAudioMidiSettings : undefined;
+  if (typeof window !== 'undefined' && window.__ABD_BRIDGE__) window.__ABD_BRIDGE__.openAudioMidiSettings = () => void toolsModals.openSettings();
+  if (typeof document !== 'undefined') document.getElementById('abd-standalone-am-btn')?.remove();
+  const onFirstGesture = () => { if (!bridge.isNative) void bridge.initAudio?.(); };
+  if (typeof window !== 'undefined' && !bridge.isNative) { ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, onFirstGesture, { once: true, capture: true })); }
   shell.registerCleanup(() => {
     if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+    if (typeof window !== 'undefined') { ['pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, onFirstGesture, { capture: true })); if (window.__ABD_BRIDGE__ && prevSettingsFn !== undefined) window.__ABD_BRIDGE__.openAudioMidiSettings = prevSettingsFn; }
     unsubs.forEach((u) => u?.()); fxRack.destroy(); toolsModals.destroy(); patchHistory.destroy(); topLcd?.destroy?.(); panel?.destroy?.(); kbd?.destroy?.(); hud.destroy(); themeMgr.destroy(); displayBus.destroy();
     if (!options.bridge) bridge.destroy?.();
   });
   document.body?.classList.add('is-ready');
   return { shell, panel, bridge, kbd, destroy: () => shell.destroy() };
 }
-
 if (typeof document !== 'undefined' && document.getElementById('app')) void mountStandaloneD70(document.getElementById('app'));

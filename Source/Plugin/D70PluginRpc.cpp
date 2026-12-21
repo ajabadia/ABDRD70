@@ -33,7 +33,15 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
 
     if (method == "getState" || method == "getStateJson" || method == "getSynthState" || method == "getEngineStateJson")
         return serializeStateJson();
-    if (method == "getTelemetry") return getTelemetryJson();
+    if (method == "getTelemetry")
+    {
+        if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)
+        {
+            std::lock_guard<std::mutex> lk(engineMutex_);
+            applyPendingProgramChangeLocked();
+        }
+        return getTelemetryJson();
+    }
     if (method == "listFactoryPresets" || method == "getFactoryPresetMeta")
     {
         std::ostringstream os; os << '[';

@@ -1,32 +1,33 @@
-export function createD70PatchHistory(bridge, { onRestored, onStatus } = {}) {
-  const undoStack = [], redoStack = [];
-  let lastSnap = bridge.getStateJson?.() || '';
-  let restoring = false;
+import { createHistoryManager } from '@abdsynths/shared/components';
 
-  const emitStatus = () => onStatus?.({ canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 });
-  const unsub = bridge.onStateChange?.(() => {
+export function createD70PatchHistory(bridge, { onRestored, onStatus } = {}) {
+  const mgr = createHistoryManager({
+    maxSteps: 50,
+    coalesceMs: 350,
+    serialize: (s) => (typeof s === 'string' ? s : JSON.stringify(s)),
+    deserialize: (raw) => raw,
+  });
+  let restoring = false;
+  mgr.init(bridge.getStateJson?.() || '{}', { resetBaseline: true });
+
+  const unsubStatus = mgr.subscribe?.((st) => onStatus?.(st));
+  const unsub = bridge.onStateChange?.((_snap, meta) => {
     if (restoring) return;
-    const cur = bridge.getStateJson?.() || '';
-    if (cur && cur !== lastSnap) {
-      if (lastSnap) undoStack.push(lastSnap);
-      if (undoStack.length > 40) undoStack.shift();
-      redoStack.length = 0;
-      lastSnap = cur;
-      emitStatus();
-    }
+    if (meta?.key && String(meta.key).toLowerCase().includes('gate')) return;
+    mgr.push(bridge.getStateJson?.() || '{}', meta?.key || 'change', { key: meta?.key });
   });
 
   const applySnap = async (snap) => {
     if (!snap) return;
     restoring = true;
-    try { await bridge.setStateJson?.(snap); lastSnap = snap; onRestored?.(); }
-    finally { restoring = false; emitStatus(); }
+    try { await bridge.setStateJson?.(snap); onRestored?.(); }
+    finally { restoring = false; onStatus?.(mgr.getStatus()); }
   };
 
   return {
-    undo: () => { if (!undoStack.length) return; const prev = undoStack.pop(); if (lastSnap) redoStack.push(lastSnap); void applySnap(prev); },
-    redo: () => { if (!redoStack.length) return; const next = redoStack.pop(); if (lastSnap) undoStack.push(lastSnap); void applySnap(next); },
-    destroy: () => { unsub?.(); undoStack.length = 0; redoStack.length = 0; },
+    undo: () => { const prev = mgr.undo?.(); if (prev) void applySnap(prev); },
+    redo: () => { const next = mgr.redo?.(); if (next) void applySnap(next); },
+    destroy: () => { unsub?.(); unsubStatus?.(); },
   };
 }
 

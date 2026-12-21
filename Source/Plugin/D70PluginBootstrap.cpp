@@ -13,9 +13,12 @@ namespace abd::d70::plugin
 
 bool Abdrd70PluginEngine::mountBankFromFile(const std::string& filePath, const std::string& bankId, bool append)
 {
-    if (filePath.empty() || !std::filesystem::exists(filePath)) return false;
+    if (filePath.empty() || filePath.find('\0') != std::string::npos) return false;
+    std::error_code ec;
+    const auto canonical = std::filesystem::weakly_canonical(std::filesystem::path(filePath), ec);
+    if (ec || canonical.extension() != ".abdbank" || !std::filesystem::is_regular_file(canonical, ec)) return false;
     abd::rompler::RomplerBankIndex nextIdx;
-    if (!nextIdx.indexFromFilePath(filePath, bankId)) return false;
+    if (!nextIdx.indexFromFilePath(canonical.string(), bankId)) return false;
 
     std::lock_guard<std::mutex> lk(engineMutex_);
     if (!append)
