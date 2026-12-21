@@ -32,7 +32,14 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
     try { if (!argsJson.empty()) { args = choc::json::parse(argsJson); parsed = true; } } catch (...) { parsed = false; }
 
     if (method == "getState" || method == "getStateJson" || method == "getSynthState" || method == "getEngineStateJson")
+    {
+        if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)
+        {
+            std::lock_guard<std::mutex> lk(engineMutex_);
+            applyPendingProgramChangeLocked();
+        }
         return serializeStateJson();
+    }
     if (method == "getTelemetry")
     {
         if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)

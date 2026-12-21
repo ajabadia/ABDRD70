@@ -128,7 +128,14 @@ void Abdrd70PluginEngine::handleRawMidi(const std::uint8_t* data, std::size_t si
     else if (status == 0xC0u && size >= 2)
     {
         const int prog = data[1] & 0x7Fu;
-        if (prog < getFactoryPresetCount()) pendingProgramChange_.store(prog, std::memory_order_relaxed);
+        if (prog < getFactoryPresetCount())
+        {
+#if defined(__EMSCRIPTEN__)
+            (void)loadFactoryPresetLocked(prog);
+#else
+            pendingProgramChange_.store(prog, std::memory_order_relaxed);
+#endif
+        }
     }
     else if (data[0] == 0xF0u && size >= 11u && data[1] == 0x41u && data[3] == 0x37u && data[4] == 0x12u && validateRolandChecksum(data, size))
     {
