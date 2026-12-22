@@ -3,6 +3,7 @@ import {
   buildDefaultRomplerFlatState, extractRomplerPatchMeta, flattenRomplerStateJson,
 } from '@abdsynths/shared/components/SynthEngines/StructuredRompler/romplerStateFlatten.js';
 import { D70_FACTORY_PRESETS, D70_PARAM_INDEX } from './d70Presets.js';
+import { parsePresetList, ensureNativeBank } from './rpcResult.js';
 
 const FX_DEFAULTS = {
   'chorus.enabled': 1, 'chorus.mode': 0, 'chorus.rate': 0.35, 'chorus.depth': 0.45, 'chorus.mix': 0.25,
@@ -60,10 +61,10 @@ export function createD70Bridge() {
       else if (msg?.type === 'TELEMETRY') telListeners.forEach((fn) => fn(msg));
     });
   } else if (isNative) {
-    void Promise.resolve(rpc('getState', {})).then(applyJson).catch(() => {});
-    void Promise.resolve(rpc('getFactoryPresetMeta', {})).then((r) => {
-      const arr = typeof r === 'string' ? JSON.parse(r) : r;
-      if (Array.isArray(arr) && arr.length) factoryMeta = arr;
+    void Promise.resolve(rpc('getStateJson', {})).then(applyJson).catch(() => {});
+    void Promise.resolve(rpc('getFactoryPresets', {})).then((r) => {
+      const arr = parsePresetList(r);
+      if (arr.length) factoryMeta = arr;
     }).catch(() => {});
   }
 
@@ -103,8 +104,8 @@ export function createD70Bridge() {
     getFactoryPresetMeta: () => factoryMeta.slice(),
     refreshNativePresets: async () => {
       if (!isNative) return factoryMeta;
-      const r = await rpc('getFactoryPresetMeta', {}).catch(() => null);
-      try { const arr = typeof r === 'string' ? JSON.parse(r) : r; if (Array.isArray(arr) && arr.length) factoryMeta = arr; } catch {}
+      const r = await rpc('getFactoryPresets', {}).catch(() => null);
+      { const arr = parsePresetList(r); if (arr.length) factoryMeta = arr; }
       return factoryMeta;
     },
     loadFactoryPreset: (idx) => {
@@ -143,7 +144,7 @@ export function createD70Bridge() {
     },
     setRouteMode: (m) => { routeMode = String(m || 'INT'); },
     getRouteMode: () => routeMode,
-    setPresetName: (name) => { presetName = String(name || 'Patch'); if (isNative) void rpc('setPresetName', { name: presetName }); emit(); },
+    setPresetName: (name) => { presetName = String(name || 'Patch'); emit(); },
     setEngineStateJson: (jsonText) => {
       const str = typeof jsonText === 'string' ? jsonText : JSON.stringify(jsonText);
       applyJson(str);
@@ -152,13 +153,13 @@ export function createD70Bridge() {
     },
     auditionNote: (note = 60, vel = 0.85, durationMs = 220) => {
       const n = Math.max(0, Math.min(127, Number(note) | 0)), v = Math.max(0.01, Math.min(1, Number(vel) || 0.85));
-      if (isNative) void rpc('auditionNote', { note: n, velocity: v });
+      if (isNative) void rpc('noteOn', { note: n, velocity: v });
       else if (wasm) {
         const fire = () => { wasm.post({ type: 'NOTE_ON', note: n, velocity: v }); setTimeout(() => wasm.post({ type: 'NOTE_OFF', note: n }), Math.max(60, Number(durationMs) || 220)); };
         if (!wasm.isReady) void wasm.initAudio().then(fire); else fire();
       }
     },
-    ensureWaveBankLoaded: async (bankId) => (isNative ? rpc('ensureWaveBankLoaded', { bankId }) : true),
+    ensureWaveBankLoaded: async () => (isNative ? ensureNativeBank(rpc) : true),
     rpc,
     onStateChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     onTelemetry: (fn) => { telListeners.add(fn); return () => telListeners.delete(fn); },

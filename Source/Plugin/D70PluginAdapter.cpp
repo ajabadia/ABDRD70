@@ -10,37 +10,6 @@
 namespace abd::d70::plugin
 {
 
-const std::array<ParamSpec, Abdrd70PluginEngine::kParamCount> Abdrd70PluginEngine::kSpecs {{
-    {  0u, "level",            "Master Level",     "Master",    0.0f,  1.5f,    0.88f, false, false },
-    {  1u, "pan",              "Master Pan",       "Master",   -1.0f,  1.0f,    0.0f,  false, false },
-    {  2u, "p1.level",         "P1 Level",         "Partials",  0.0f,  1.5f,    0.92f, false, false },
-    {  3u, "p1.filterMode",    "P1 TVF Mode",      "Filter",    0.0f,  3.0f,    0.0f,  true,  false },
-    {  4u, "p1.cutoffHz",      "P1 Cutoff",        "Filter",   40.0f, 18000.f, 16000.f, false, false },
-    {  5u, "p1.resonance",     "P1 Resonance",     "Filter",    0.0f,  0.95f,   0.12f, false, false },
-    {  6u, "p1.coarse",        "P1 Coarse",        "Partials", -24.f,  24.0f,   0.0f,  true,  false },
-    {  7u, "p1.fine",          "P1 Fine",          "Partials", -50.f,  50.0f,   0.0f,  false, false },
-    {  8u, "p1.altStart",      "P1 DLM Start",     "Partials",  0.0f,  8192.f,  0.0f,  true,  false },
-    {  9u, "p1.loopTune",      "P1 DLM Loop Tune", "Partials", -100.f, 100.0f,  0.0f,  false, false },
-    { 10u, "p1.ampAttackMs",   "P1 Attack",        "Envelopes", 0.5f, 4000.f,   2.0f,  false, false },
-    { 11u, "p1.ampDecayMs",    "P1 Decay",         "Envelopes", 5.0f, 6000.f, 120.0f, false, false },
-    { 12u, "p1.ampSustain",    "P1 Sustain",       "Envelopes", 0.0f,  1.0f,    0.72f, false, false },
-    { 13u, "p1.ampReleaseMs",  "P1 Release",       "Envelopes", 5.0f, 8000.f, 260.0f, false, false },
-    { 14u, "p2.enabled",       "P2 Active",        "Partials",  0.0f,  1.0f,    0.0f,  true,  true  },
-    { 15u, "p2.level",         "P2 Level",         "Partials",  0.0f,  1.5f,    0.70f, false, false },
-    { 16u, "p2.cutoffHz",      "P2 Cutoff",        "Filter",   40.0f, 18000.f, 12000.f, false, false },
-    { 17u, "lfo1.rate",        "LFO Rate",         "LFO",       0.1f,  20.0f,   4.5f,  false, false },
-    { 18u, "lfo1.depth",       "LFO Depth",        "LFO",       0.0f,  1.0f,    0.0f,  false, false },
-    { 19u, "chorus.enabled",   "Chorus Power",     "Effects",   0.0f,  1.0f,    1.0f,  true,  true  },
-    { 20u, "chorus.mode",      "Chorus Mode",      "Effects",   0.0f,  7.0f,    0.0f,  true,  false },
-    { 21u, "chorus.rate",      "Chorus Rate",      "Effects",   0.0f,  1.0f,    0.35f, false, false },
-    { 22u, "chorus.depth",     "Chorus Depth",     "Effects",   0.0f,  1.0f,    0.45f, false, false },
-    { 23u, "chorus.mix",       "Chorus Mix",       "Effects",   0.0f,  1.0f,    0.25f, false, false },
-    { 24u, "reverb.enabled",   "Reverb Power",     "Effects",   0.0f,  1.0f,    1.0f,  true,  true  },
-    { 25u, "reverb.program",   "Reverb Program",   "Effects",   0.0f,  7.0f,    2.0f,  true,  false },
-    { 26u, "reverb.mix",       "Reverb Mix",       "Effects",   0.0f,  1.0f,    0.28f, false, false },
-    { 27u, "dac32k.enabled",   "DAC 32 kHz Mode",  "Master",    0.0f,  1.0f,    1.0f,  true,  true  },
-}};
-
 static std::string_view mapEnvAlias(std::string_view k) noexcept
 {
     if (k == "p1.ampAttackMs")  return "p1.amp.t1Ms";
@@ -54,10 +23,10 @@ Abdrd70PluginEngine::Abdrd70PluginEngine()
 {
     for (std::size_t i = 0; i < kParamCount; ++i)
     {
-        const auto& s = kSpecs[i];
+        const auto& s = ABDRD70::Registry::kParameters[i];
         std::uint32_t f = abd::plugin::kParamAutomatable;
-        if (s.flag) f |= abd::plugin::kParamBoolean; else if (s.step) f |= abd::plugin::kParamStepped;
-        descriptors_[i] = { s.idx, s.id, s.name, s.grp, s.lo, s.hi, s.def, f };
+        if (s.valueType == 3u) f |= abd::plugin::kParamBoolean; else if (s.isDiscrete) f |= abd::plugin::kParamStepped;
+        descriptors_[i] = { s.index, s.id, s.name, s.group, s.minValue, s.maxValue, s.defaultValue, f };
     }
     engine_.attachVoicePool(&voicePool_, 0);
     engine_.attachWavePool(&wavePool_);
@@ -191,8 +160,8 @@ void Abdrd70PluginEngine::setTransportContext(const abd::engines::EngineTranspor
     if (std::abs(ctx.pitchBendSemitones) < 1e-4f && std::abs(liveTransport_.pitchBendSemitones) > 1e-4f) eff.pitchBendSemitones = liveTransport_.pitchBendSemitones;
     engine_.setTransportContext(eff);
 }
-void Abdrd70PluginEngine::setParamByIndex(std::uint32_t i, float v) noexcept { if (i < kParamCount) (void)setParamByKey(kSpecs[i].id, v); }
-float Abdrd70PluginEngine::getParamByIndex(std::uint32_t i) const noexcept { float v = 0.0f; return (i < kParamCount && getParamByKey(kSpecs[i].id, v)) ? v : 0.0f; }
+void Abdrd70PluginEngine::setParamByIndex(std::uint32_t i, float v) noexcept { if (i < kParamCount) (void)setParamByKey(ABDRD70::Registry::kParameters[i].id, v); }
+float Abdrd70PluginEngine::getParamByIndex(std::uint32_t i) const noexcept { float v = 0.0f; return (i < kParamCount && getParamByKey(ABDRD70::Registry::kParameters[i].id, v)) ? v : 0.0f; }
 
 } // namespace abd::d70::plugin
 

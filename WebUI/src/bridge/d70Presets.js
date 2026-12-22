@@ -1,3 +1,4 @@
+import { PARAMETERS_SPEC } from '../contracts/registry.gen.js';
 export const D70_FACTORY_PRESETS = Object.freeze([
   'TVF Piano', 'Super LA Grand', 'Atmosphere D70', 'Fantasynth 70', 'Bright EP & Bell', 'JP.Strings Ens',
   'Spectra Bell', 'Calliope Breath', 'DLM FormantPad', 'DLM MetalClav', 'DLM Buzz Choir', 'Reso Sweep D70',
@@ -7,12 +8,12 @@ export const D70_FACTORY_PRESETS = Object.freeze([
   'Space Noise FX', 'Super LA Finale',
 ]);
 
+// Engine-side aliases of registry IDs (mirror of the key map in Source/Plugin/D70PluginAdapter.cpp).
+const D70_ENGINE_KEY_ALIASES = Object.freeze({
+  'p1.amp.t1Ms': 'p1.ampAttackMs', 'p1.amp.t2Ms': 'p1.ampDecayMs', 'p1.amp.l3': 'p1.ampSustain', 'p1.amp.t4Ms': 'p1.ampReleaseMs',
+});
+const D70_REGISTRY_INDEX = Object.fromEntries(PARAMETERS_SPEC.parameters.map((p) => [p.id, p.index]));
 export const D70_PARAM_INDEX = Object.freeze({
-  level: 0, pan: 1, 'p1.level': 2, 'p1.filterMode': 3, 'p1.cutoffHz': 4, 'p1.resonance': 5,
-  'p1.coarse': 6, 'p1.fine': 7, 'p1.altStart': 8, 'p1.loopTune': 9,
-  'p1.amp.t1Ms': 10, 'p1.ampAttackMs': 10, 'p1.amp.t2Ms': 11, 'p1.ampDecayMs': 11,
-  'p1.amp.l3': 12, 'p1.ampSustain': 12, 'p1.amp.t4Ms': 13, 'p1.ampReleaseMs': 13,
-  'p2.enabled': 14, 'p2.level': 15, 'p2.cutoffHz': 16, 'lfo1.rate': 17, 'lfo1.depth': 18,
-  'chorus.enabled': 19, 'chorus.mode': 20, 'chorus.rate': 21, 'chorus.depth': 22, 'chorus.mix': 23,
-  'reverb.enabled': 24, 'reverb.program': 25, 'reverb.mix': 26, 'dac32k.enabled': 27,
+  ...D70_REGISTRY_INDEX,
+  ...Object.fromEntries(Object.entries(D70_ENGINE_KEY_ALIASES).map(([alias, id]) => [alias, D70_REGISTRY_INDEX[id]])),
 });

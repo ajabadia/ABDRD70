@@ -54,6 +54,20 @@ int main()
     const std::string st = plugin.serializeStateJson();
     check(!st.empty() && plugin.deserializeStateJson(st), "State JSON round-trip succeeds");
 
+    // Canonical *Json RPC contract (aligned with ABDRD50 / ABDRD110)
+    {
+        const std::string presets = plugin.handleCustomBridgeCall("getFactoryPresets", "");
+        const std::string bank = plugin.handleCustomBridgeCall("getBankStatus", "");
+        const std::string tel = plugin.handleCustomBridgeCall("getTelemetryJson", "");
+        const std::string st = plugin.handleCustomBridgeCall("getStateJson", "");
+        const std::string unk = plugin.handleCustomBridgeCall("noSuchMethod", "");
+        check(presets.find("\"presets\":[{\"index\":0,") != std::string::npos, "RPC getFactoryPresets returns { presets: [...] }");
+        check(bank.find("\"presetCount\":") != std::string::npos, "RPC getBankStatus reports presetCount");
+        check(tel.find("\"peakL\"") != std::string::npos, "RPC getTelemetryJson returns telemetry");
+        check(!st.empty() && st.front() == '{', "RPC getStateJson returns JSON state");
+        check(unk.find("unknown_method") != std::string::npos, "RPC unknown method reports unknown_method");
+    }
+
     std::printf("ABDRD70_DrySmoke: %d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }

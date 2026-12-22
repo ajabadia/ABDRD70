@@ -31,7 +31,7 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
     bool parsed = false;
     try { if (!argsJson.empty()) { args = choc::json::parse(argsJson); parsed = true; } } catch (...) { parsed = false; }
 
-    if (method == "getState" || method == "getStateJson" || method == "getSynthState" || method == "getEngineStateJson")
+    if (method == "getStateJson" || method == "getSynthState" || method == "getEngineStateJson")
     {
         if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)
         {
@@ -39,29 +39,6 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
             applyPendingProgramChangeLocked();
         }
         return serializeStateJson();
-    }
-    if (method == "getTelemetry")
-    {
-        if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)
-        {
-            std::lock_guard<std::mutex> lk(engineMutex_);
-            applyPendingProgramChangeLocked();
-        }
-        return getTelemetryJson();
-    }
-    if (method == "listFactoryPresets" || method == "getFactoryPresetMeta")
-    {
-        std::ostringstream os; os << '[';
-        const int n = getFactoryPresetCount();
-        for (int i = 0; i < n; ++i)
-        {
-            if (i > 0) os << ',';
-            const auto name = choc::json::getEscapedQuotedString(getFactoryPresetName(i) ? getFactoryPresetName(i) : "");
-            if (method == "getFactoryPresetMeta") os << "{\"index\":" << i << ",\"name\":" << name << ",\"category\":" << getFactoryPresetCategory(i) << '}';
-            else os << name;
-        }
-        os << ']';
-        return os.str();
     }
     if (method == "loadFactoryPreset")
     {
@@ -86,12 +63,6 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
     { noteOn(static_cast<int>(args["note"].getWithDefault<double>(60)), static_cast<float>(args["velocity"].getWithDefault<double>(0.85))); return "{\"ok\":true}"; }
     if (method == "noteOff" && parsed && args.isObject())
     { noteOff(static_cast<int>(args["note"].getWithDefault<double>(60))); return "{\"ok\":true}"; }
-    if (method == "auditionNote")
-    {
-        const int n = parsed && args.isObject() ? static_cast<int>(args["note"].getWithDefault<double>(60)) : 60;
-        const float vel = parsed && args.isObject() ? static_cast<float>(args["velocity"].getWithDefault<double>(0.85)) : 0.85f;
-        noteOn(n, vel); return "{\"ok\":true}";
-    }
     if (method == "handleRawMidi" && parsed && args.isObject() && args["bytes"].isArray())
     {
         std::array<std::uint8_t, 8> buf {}; std::size_t len = 0;
@@ -100,19 +71,12 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
         if (len > 0) handleRawMidi(buf.data(), len);
         return "{\"ok\":true}";
     }
-    if (method == "setPresetName" && parsed && args.isObject())
-    {
-        std::lock_guard<std::mutex> lk(engineMutex_);
-        engine_.setCurrentPresetName(args["name"].getWithDefault<std::string>("").c_str());
-        return "{\"ok\":true}";
-    }
     if (method == "mountBankFromFile")
     {
         const std::string fp = (parsed && args.isObject()) ? args["filePath"].getWithDefault<std::string>("") : std::string(argsJson);
         return mountBankFromFile(fp) ? "{\"ok\":true}" : "{\"ok\":false}";
     }
     if (method == "bootstrapWorkspace") return bootstrapWorkspaceAndMountBank() ? "{\"ok\":true}" : "{\"ok\":false}";
-    if (method == "ensureWaveBankLoaded") return isBankMounted() ? "{\"ok\":true}" : (bootstrapWorkspaceAndMountBank() ? "{\"ok\":true}" : "{\"ok\":false}");
     if (method == "setDiagnosticProbe" && parsed && args.isObject())
     {
         probe_.setInjectionPoint(args["enabled"].getWithDefault<int>(0) != 0 ? 1 : 0);
@@ -120,8 +84,36 @@ std::string Abdrd70PluginEngine::handleCustomBridgeCall(std::string_view method,
         probe_.setLevel(static_cast<float>(args["level"].getWithDefault<double>(0.25)));
         return "{\"ok\":true}";
     }
+    // Canonical *Json RPC contract (aligned with ABDRD50 / ABDRD110).
+    if (method == "getTelemetryJson")
+    {
+        if (pendingProgramChange_.load(std::memory_order_relaxed) >= 0)
+        {
+            std::lock_guard<std::mutex> lk(engineMutex_);
+            applyPendingProgramChangeLocked();
+        }
+        return getTelemetryJson();
+    }
+    if (method == "getBankStatus")
+        return std::string("{\"bankMounted\":") + (isBankMounted() ? "true" : "false")
+            + ",\"waveCount\":" + std::to_string(mountedWaveCount())
+            + ",\"presetCount\":" + std::to_string(getFactoryPresetCount()) + "}";
+    if (method == "getFactoryPresets")
+    {
+        std::ostringstream os;
+        os << "{\"bankMounted\":" << (isBankMounted() ? "true" : "false") << ",\"presets\":[";
+        const int n = getFactoryPresetCount();
+        for (int i = 0; i < n; ++i)
+        {
+            if (i > 0) os << ',';
+            os << "{\"index\":" << i << ",\"name\":" << choc::json::getEscapedQuotedString(getFactoryPresetName(i) ? getFactoryPresetName(i) : "")
+               << ",\"categoryId\":" << getFactoryPresetCategory(i) << '}';
+        }
+        os << "]}";
+        return os.str();
+    }
     if (method == "allNotesOff") { allNotesOff(); return "{\"ok\":true}"; }
-    return "{\"ok\":false}";
+    return "{\"ok\":false,\"error\":\"unknown_method\"}";
 }
 
 } // namespace abd::d70::plugin
