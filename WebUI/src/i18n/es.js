@@ -7,7 +7,7 @@ export default {
     aboutSubtitle: 'Sintetizador Super LA Roland D-70 (4 Tonos RS-PCM/LDPCM + DLM + TVF + Chorus/Reverb + DAC 32 kHz)',
   },
   hud: { hwScan: 'Scan', audioIdle: 'Inactivo', audioReady: 'Listo', voices: 'Voces', midi: 'MIDI', light: 'Claro', dark: 'Oscuro' },
-  lcd: { prev: 'Anterior', next: 'Siguiente', init: 'INIT', partials: 'TONOS', mod: 'DLM/MOD', fx: 'FX', bank: 'BANCOS', panic: 'PANIC', rnd: 'RND' },
+  lcd: { prev: 'Anterior', next: 'Siguiente', init: 'INIT', partials: 'TONOS', mod: 'DLM/MOD', fx: 'FX', bank: 'BANK', panic: 'PANIC', rnd: 'RND' },
   modals: {
     close: 'Cerrar', bankTitle: 'Gestor de Bancos (CAS) — Roland D-70 Super LA',
     probeTitle: 'Sonda de Diagnóstico', probeEnable: 'Señal de Sonda (440 Hz)',

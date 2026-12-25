@@ -1,0 +1,46 @@
+{
+  "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "productId": "abdrd70",
+  "archetype": "dedicated_synth",
+  "brand": {
+    "title": "ABDRD70",
+    "subtitle": "Roland D-70 Super LA Synthesizer"
+  },
+  "theme": {
+    "defaultFamily": "d70",
+    "defaultPolarity": "dark",
+    "chassisMaterial": "anodized-dark",
+    "cheekStyle": "none"
+  },
+  "engine": {
+    "typeId": "d70_synth",
+    "contractId": "roland_d70",
+    "parameterSpecId": "roland_d70_parameter_spec",
+    "modulationMatrixId": null,
+    "surfaceMode": "unitkit_blocks"
+  },
+  "banks": {
+    "mode": "abdbank",
+    "abdModelFolder": "ABDRD70",
+    "scopeModels": [
+      "abdrd70"
+    ],
+    "graduatesFromBaseRompler": true
+  },
+  "fxRack": [],
+  "tools": {
+    "arpeggiator": true,
+    "chordModal": false,
+    "mpcPads": true,
+    "pianoRoll": true,
+    "controlSequencer": false,
+    "midiLearn": true,
+    "performanceDeck": false,
+    "liveSysExInspector": false
+  },
+  "custom": {
+    "cppHooks": null,
+    "webEntry": null
+  }
+}

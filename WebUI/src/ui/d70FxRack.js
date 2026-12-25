@@ -1,4 +1,6 @@
-import { FxFaceplateModal, FxRackChassisPanel, MultiBusFxRackModal } from '@abdsynths/shared/components';
+import { FxFaceplateModal } from '@abdsynths/shared/components/FxFaceplates/FxFaceplateModal.js';
+import { FxRackChassisPanel } from '@abdsynths/shared/components/MultiBusFxRack/FxRackChassisPanel.js';
+import { MultiBusFxRackModal } from '@abdsynths/shared/components/multiBusFxRackModal.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 

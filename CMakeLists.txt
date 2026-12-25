@@ -35,7 +35,7 @@ target_include_directories(ABDRD70_DrySmoke PRIVATE
     "${ABDSHARED_CODE_DIR}/../SDKs/choc"
 )
 target_compile_definitions(ABDRD70_DrySmoke PRIVATE
-    ABDRD70_TEST_BANK_PATH="${CMAKE_CURRENT_LIST_DIR}/Roland_D70_V110.abdbank"
+    ABDRD70_TEST_BANK_PATH="${CMAKE_CURRENT_LIST_DIR}/../WORKING FOLDER/ABDSynths/ABDRD70/Banks/Factory/Roland_D70_V110.abdbank"
 )
 target_link_libraries(ABDRD70_DrySmoke PRIVATE
     ABDShared::StructuredRompler
@@ -58,7 +58,7 @@ target_include_directories(ABDRD70_PluginAdapterTests PRIVATE
     "${ABDSHARED_CODE_DIR}/../SDKs/choc"
 )
 target_compile_definitions(ABDRD70_PluginAdapterTests PRIVATE
-    ABDRD70_TEST_BANK_PATH="${CMAKE_CURRENT_LIST_DIR}/Roland_D70_V110.abdbank"
+    ABDRD70_TEST_BANK_PATH="${CMAKE_CURRENT_LIST_DIR}/../WORKING FOLDER/ABDSynths/ABDRD70/Banks/Factory/Roland_D70_V110.abdbank"
 )
 target_link_libraries(ABDRD70_PluginAdapterTests PRIVATE
     ABDShared::StructuredRompler

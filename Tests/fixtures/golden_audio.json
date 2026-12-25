@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "engineId": "d70_synth",
+  "rmsL": 0.41407955,
+  "rmsR": 0.33552277,
+  "peakL": 1.91115117,
+  "peakR": 1.67875350,
+  "dcL": -0.01125932,
+  "dcR": -0.00874536,
+  "lowBandRms": 0.21321243,
+  "midBandRms": 0.25081672,
+  "highBandRms": 0.05806376,
+  "zeroCrossRate": 0.02505556,
+  "nanInfCount": 0
+}
