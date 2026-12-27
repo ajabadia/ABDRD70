@@ -1,6 +1,7 @@
 {
   "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
   "schemaVersion": "1.0.0",
+  "version": "0.1.0",
   "productId": "abdrd70",
   "archetype": "dedicated_synth",
   "brand": {
@@ -42,5 +43,11 @@
   "custom": {
     "cppHooks": null,
     "webEntry": null
+  },
+  "workspace": {
+    "requiredRepos": [
+      "ABDShared",
+      "ABDFactoryBanks"
+    ]
   }
 }

@@ -76,7 +76,7 @@ if not defined VITE_BIN if exist "..\node_modules\.bin\vite.cmd" set "VITE_BIN=.
 if not defined VITE_BIN (
     echo [ERROR] Dependencias workspace no enlazadas todavia en ABDRD70.
     echo         Ejecuta una sola vez desde la raiz del monorepo:
-    echo           cd D:\desarrollos\ABDSynths ^&^& pnpm install
+    echo           cd .. ^&^& pnpm install
     pause
     exit /b 1
 )

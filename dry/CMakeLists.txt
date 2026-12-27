@@ -7,32 +7,22 @@ endif()
 if(DEFINED ENV{ABDSHARED_CODE_DIR} AND NOT DEFINED ABDSHARED_CODE_DIR)
     set(ABDSHARED_CODE_DIR "$ENV{ABDSHARED_CODE_DIR}")
 endif()
-if(NOT DEFINED ABDSHARED_CODE_DIR)
+if(NOT DEFINED ABDSHARED_CODE_DIR OR "${ABDSHARED_CODE_DIR}" STREQUAL "")
     set(ABDSHARED_CODE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code")
 endif()
-set(ABDSHARED_CODE_DIR "${ABDSHARED_CODE_DIR}" CACHE PATH "Path to ABDShared Code directory")
-
-include("${ABDSHARED_CODE_DIR}/PluginWrapper/PluginWrapper.cmake")
-abd_init_dry_project()
-add_subdirectory("${ABDSHARED_CODE_DIR}" "${CMAKE_BINARY_DIR}/ABDShared_build")
-include("${ABDSHARED_CODE_DIR}/PluginWrapper/SynthFactory.cmake")
+include("${ABDSHARED_CODE_DIR}/PluginWrapper/ABDRSynthTemplate.cmake")
 
 set(D70_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
 include("${D70_ROOT}/DspSources.cmake")
 
-abd_declare_synth_engine(
-    TARGET abdrd70_engine
-    ROOT_DIR "${D70_ROOT}"
-    SOURCES ${ABDRD70_ADAPTER_SOURCES}
-    COMPILE_DEFS ABDRD70_HAS_WORKSPACE_SEEDER=1
-    LINK_LIBS ABDShared::StructuredRompler ABDShared::SynthEngines ABDShared::SynthCore ABDShared::DspCore ABDShared::DspEffects ABDShared::DiagnosticProbe ABDShared::PluginWrapper
-)
-
-abd_declare_synth_plugin_from_manifest(
+abd_synth_template_dry(
     TARGET ABDRD70
     ROOT_DIR "${D70_ROOT}"
     ENGINE_LIB abdrd70_engine
-    VERSION "0.1.0"
+    SOURCES ${ABDRD70_ADAPTER_SOURCES}
+    COMPILE_DEFS ABDRD70_HAS_WORKSPACE_SEEDER=1
+    LINK_LIBS ABDShared::StructuredRompler ABDShared::SynthEngines ABDShared::SynthCore ABDShared::DspCore ABDShared::DspEffects ABDShared::DiagnosticProbe ABDShared::PluginWrapper
+    GOLDEN_FILE "${D70_ROOT}/Tests/fixtures/golden_audio.json"
 )
 
 set(D70_ROM_BANK_SIDECAR "${D70_ROOT}/../WORKING FOLDER/ABDSynths/ABDRD70/Banks/Factory/Roland_D70_V110.abdbank")
@@ -54,4 +44,3 @@ target_compile_definitions(ABDRD70_DrySmoke PRIVATE ABDRD70_TEST_BANK_PATH="${D7
 
 enable_testing()
 add_test(NAME ABDRD70_DrySmoke COMMAND ABDRD70_DrySmoke)
-abd_add_synth_tier1_gate(TARGET ABDRD70_Tier1Gate PLUGIN_TARGET ABDRD70 ENGINE_LIB abdrd70_engine GOLDEN_FILE "${D70_ROOT}/Tests/fixtures/golden_audio.json")
