@@ -6,7 +6,7 @@
 - **Motor `d70_synth` (`ABDShared::StructuredRompler::configureAsD70`):** 128 presets de fábrica (32 capas Super LA + DLM y 96 tonos ROM reales de `Roland_D70_V110.abdbank` con 523 ondas PCM reales).
 - **DLM & TVF:** control de `p1.altStart`, `p1.loopTune` y `p1.filterMode` (LPF/HPF/BPF/OFF) con resonancia y envolventes 4T4L.
 - **Cadena FX Canónica:** `Dac32kStage` (32 kHz + LPF 14.2 kHz), `DspRolandJvChorus` y `DspRolandJvReverb` con `MultiBusFxRackModal`.
-- **Dual-Host Zero-Fork:** Standalone (`1024x768`), `CLAP`, `VST3`, `VST2`, `WASM` (`localhost:5365`) e integrado en `ABDMCX0X` (`kD70TypeIndex = 25`).
+- **Dual-Host Zero-Fork:** Standalone (`1024x768`), `CLAP`, `VST3`, `VST2`, `WASM` (`localhost:5365`) e integrado en `ABDMCX0X` (`kD70TypeIndex = 23`).
 
 ## Build
 ```bat
