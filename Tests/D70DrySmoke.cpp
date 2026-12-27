@@ -1,4 +1,5 @@
 #include "../Source/Plugin/D70PluginAdapter.h"
+#include "Testing/BankCheckHelper.h"
 
 #include <cmath>
 #include <cstdio>
@@ -22,10 +23,16 @@ int main()
     check(std::string(plugin.getFactoryPresetName(0)) == "TVF Piano", "preset 0 == TVF Piano");
 
     plugin.prepare(48000.0, 256);
-    const std::string bankPath = ABDRD70_TEST_BANK_PATH;
-    check(std::filesystem::exists(bankPath), "Roland_D70_V110.abdbank exists");
-    check(plugin.mountBankFromFile(bankPath) && plugin.isBankMounted(), "Mounts Roland_D70_V110.abdbank");
+    const std::string bankPath = abd::testing::resolveWorkspaceBankPath("ABDRD70", "Roland_D70_V110.abdbank", ABDRD70_TEST_BANK_PATH);
+    check(abd::testing::requireBankFile(bankPath, "abdrd70", "ABDRD70", "Roland_D70_V110.abdbank", false),
+          "Roland_D70_V110.abdbank exists");
+    check(!bankPath.empty() && plugin.mountBankFromFile(bankPath) && plugin.isBankMounted(), "Mounts Roland_D70_V110.abdbank");
     check(plugin.mountedWaveCount() >= 500u, "Mounted >= 500 D-70 PCM waves");
+    const std::string drumsPath = abd::testing::resolveWorkspaceBankPath("ABDRD70", "Roland_D_70_L_A_Drums.abdbank");
+    check(abd::testing::requireBankFile(drumsPath, "abdrd70", "ABDRD70", "Roland_D_70_L_A_Drums.abdbank", true),
+          "Roland_D_70_L_A_Drums.abdbank exists (local_only)");
+    if (!drumsPath.empty())
+        check(plugin.mountBankFromFile(drumsPath, "roland_d70_drums", true), "Mounts secondary bank Roland_D_70_L_A_Drums.abdbank");
     std::printf("[INFO] Mounted wave count: %zu\n", plugin.mountedWaveCount());
 
     std::vector<float> bufL(256, 0.0f), bufR(256, 0.0f);
