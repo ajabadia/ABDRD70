@@ -3,6 +3,6 @@
   "productId": "abdrd70",
   "wasmFile": "WebUI/src/wasm/abdrd70_dsp.wasm",
   "wasmSha256": "570f4239bf0acac4e889506d34cefaf6dac6b977057b3d47dfa8b763e93c39d8",
-  "dspSourcesSha256": "ff12c5670fc23c12b3138255ac3a4f841f38152d2138a1ba4d2f02b3d1cafd80",
-  "sharedCommit": "7f1a81fd"
+  "dspSourcesSha256": "e862aca503d970bb0ed31ce42cc1ba3003bd232f31779505ebc1914b26be4e0b",
+  "sharedCommit": "07a081f3"
 }
