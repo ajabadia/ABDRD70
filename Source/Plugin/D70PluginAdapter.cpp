@@ -269,7 +269,7 @@ namespace abd::plugin
 const PluginDescriptor& getPluginDescriptor()
 {
     static const PluginDescriptor kDesc {
-        "com.abdsynths.abdrd70", "ABDRD70", "ABD Synths", "https://github.com/ajabadia/ABDRD70", "0.1.0",
+        "com.abdsynths.abdrd70", "ABDRD70", "ABD Synths", "https://github.com/ABDSynths/ABDRD70", "0.1.0",
         "Roland D-70 Super LA Synthesizer", 0x52443730u, 1024, 768, true, true, 0u
     };
     return kDesc;

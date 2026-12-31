@@ -23,7 +23,7 @@ export function mountStandaloneD70(rootEl, options = {}) {
     parameters: PARAMETERS_SPEC.parameters,
     i18n,
     maxVoices: 16,
-    aboutRepo: 'ajabadia/ABDRD70',
+    aboutRepo: 'ABDSynths/ABDRD70',
     aboutVersion: '0.1.0',
     aboutImageSrc: './assets/models/roland-d70.webp',
     keyboardSpecs: {
